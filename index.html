@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SuchartWeb V.1 · รับทำบ่อปลา น้ำตก เสาปูนปั้นไม้จำลอง</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=water]{--bg:#d9f3f1;--dot:#19a7b5;--acc:#0f8b99;--hot:#ff6a3d;--soft:#b9ece8;--ink:#10252a;--paper:#fff}
+[data-theme=wood]{--bg:#f6e6cf;--dot:#c8561e;--acc:#b4441a;--hot:#2f8f5b;--soft:#f0cfa0;--ink:#2a1608;--paper:#fffaf2}
+[data-theme=stone]{--bg:#e4e4e0;--dot:#8a8a86;--acc:#4b5563;--hot:#e0a800;--soft:#cfcfca;--ink:#17181a;--paper:#fff}
+:root{--bd:3px solid var(--ink)}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Prompt',sans-serif;color:var(--ink);background:var(--bg);background-image:radial-gradient(var(--dot) 1.4px,transparent 1.6px);background-size:18px 18px;min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:var(--bd);padding:max(.5rem,env(safe-area-inset-top)) 1rem .5rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.15rem;cursor:pointer;margin-right:auto}
+.nav{display:flex;gap:.4rem;flex-wrap:wrap}
+.nav button,.chip{cursor:pointer;background:var(--paper);border:var(--bd);border-radius:50px;padding:.15rem .9rem;font-weight:600;box-shadow:2px 2px 0 var(--ink)}
+.nav button[aria-current=page],.chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.themes{display:flex;gap:.3rem}
+.themes button{width:26px;height:26px;border-radius:50%;border:var(--bd);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;cursor:pointer;background:var(--hot);color:#fff;border:var(--bd);border-radius:14px;padding:.55rem 1.2rem;font-weight:800;box-shadow:4px 4px 0 var(--ink);text-shadow:1px 1px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.w{background:var(--paper);color:var(--ink);text-shadow:none}.btn.s{padding:.2rem .7rem;font-size:.9rem;box-shadow:2px 2px 0 var(--ink)}
+.btn:disabled{opacity:.6;cursor:wait}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1rem 4rem}
+h2{font-weight:800;font-size:1.8rem;margin-bottom:.8rem}
+.box{background:var(--paper);border:var(--bd);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:1.1rem;margin-bottom:1.2rem}
+.grid{display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+label{display:block;font-weight:600;margin:.6rem 0 .2rem}
+input,select,textarea{width:100%;background:var(--paper);border:var(--bd);border-radius:12px;padding:.5rem .8rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 140px}
+.muted{opacity:.7;font-size:.9rem}
+/* hero */
+.hero{position:relative;border:5px solid var(--ink);border-radius:22px;box-shadow:8px 8px 0 var(--ink);overflow:hidden;min-height:340px;background:var(--acc) center/cover;display:flex;align-items:flex-end}
+.hero div{background:linear-gradient(transparent,rgba(0,0,0,.65));width:100%;padding:3rem 1.4rem 1.4rem;color:#fff}
+.hero h1{font-weight:800;font-size:clamp(1.9rem,6vw,3.4rem);line-height:1.1;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink)}
+.hero p{margin:.5rem 0 1rem;font-weight:600;text-shadow:1px 1px 3px #000}
+.menu{margin-top:1.6rem}
+.mi{display:flex;align-items:flex-end;min-height:150px;cursor:pointer;border:var(--bd);border-radius:18px;box-shadow:6px 6px 0 var(--ink);background:var(--acc) center/cover;overflow:hidden;transition:transform .12s;text-align:left;padding:0}
+.mi:hover{transform:translate(-2px,-2px) rotate(-.4deg)}
+.mi span{display:block;width:100%;padding:.6rem .9rem;background:var(--paper);border-top:var(--bd);font-weight:800;font-size:1.1rem}
+.mi small{display:block;font-weight:400;opacity:.75;font-size:.85rem}
+/* gallery */
+.ph{aspect-ratio:1;background:var(--soft) center/cover;border:var(--bd);border-radius:12px;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.pg{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.lb{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.86);overflow:auto;padding:1rem;display:none}
+.lb.on{display:block}.lb .in{max-width:620px;margin:0 auto}.lb img{width:100%;border:var(--bd);border-radius:14px;background:#000}
+.cm{padding:.4rem 0;border-bottom:1px dashed var(--ink)}
+/* cards */
+.pc{cursor:pointer;border:var(--bd);border-radius:16px;overflow:hidden;background:var(--paper);box-shadow:4px 4px 0 var(--ink);text-align:left;padding:0}
+.pc[aria-pressed=true]{background:var(--hot);color:#fff}
+.pc i{display:block;height:120px;background:center/cover var(--soft);border-bottom:var(--bd)}
+.pc b{display:block;padding:.4rem .7rem 0}.pc small{display:block;padding:0 .7rem .5rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{border-bottom:2px solid var(--ink);padding:.3rem;text-align:left;vertical-align:top}
+td input,td select{padding:.25rem .4rem;border-width:2px;min-width:70px}
+.tot{font-size:2rem;font-weight:800}
+.badge{display:inline-block;border:2px solid var(--ink);border-radius:50px;padding:0 .6rem;background:var(--soft);font-weight:600;font-size:.85rem}
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.5rem 1.2rem;border-radius:50px;z-index:30;display:none}
+.xs{overflow-x:auto}
+
+/* ===== หน้าแรกแบบลิงก์ (มือถือเป็นหลัก) ===== */
+body[data-page=home]{background-image:none}
+body[data-page=home] .top{display:none}
+body[data-page=home]::before{content:"";position:fixed;inset:0;z-index:-2;background:url(img/p015.jpg) center/cover var(--acc)}
+body[data-page=home]::after{content:"";position:fixed;inset:0;z-index:-1;background:color-mix(in srgb,var(--dot) 55%,transparent);background-image:radial-gradient(rgba(255,255,255,.5) 1.6px,transparent 1.8px);background-size:16px 16px}
+body[data-page=home] main{max-width:none;padding:max(1.2rem,env(safe-area-inset-top)) 1rem max(2rem,env(safe-area-inset-bottom))}
+.lw{max-width:480px;margin:0 auto;display:grid;gap:1.4rem}.side{display:none}
+.me{background:var(--paper);border:var(--bd);border-radius:22px;box-shadow:7px 7px 0 var(--ink);overflow:hidden;text-align:center;margin-bottom:1.4rem}
+.cover{height:130px;background:url(img/p065.jpg) center 40%/cover;border-bottom:var(--bd)}
+.avatar{width:104px;height:104px;border-radius:50%;border:5px solid var(--ink);background:url(img/p014.jpg) center/cover;margin:-56px auto 0;box-shadow:4px 4px 0 var(--ink)}
+.me h1{margin:.5rem .6rem 0;font-weight:800;font-size:clamp(1.9rem,8.5vw,2.8rem);line-height:1.1;color:var(--paper);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--hot)}
+.tag{display:inline-block;margin:.7rem 0 1.2rem;background:var(--soft);border:var(--bd);border-radius:50px;padding:.2rem 1rem;font-weight:600;transform:rotate(-1.5deg);box-shadow:3px 3px 0 var(--ink)}
+.links{display:grid;gap:1rem;list-style:none;padding:0}
+.lbtn{width:100%;display:flex;align-items:center;gap:.9rem;min-height:68px;padding:.6rem 1.1rem;cursor:pointer;background:var(--paper);color:var(--ink);border:var(--bd);border-radius:50px;box-shadow:6px 6px 0 var(--ink);font-weight:800;font-size:1.2rem;line-height:1.2;transition:transform .1s,box-shadow .1s;-webkit-tap-highlight-color:transparent}
+.lbtn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink)}
+.lbtn:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
+.lbtn .ic{flex:none;width:44px;height:44px;border:var(--bd);border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.lbtn .ic svg{width:24px;height:24px;fill:var(--ink)}
+.lbtn .t{flex:1;text-align:center;padding-right:44px}
+.lbtn.hot{background:var(--hot);color:#fff;text-shadow:1px 1px 0 var(--ink)}.lbtn.hot .ic{background:var(--paper)}
+.lbtn.soft{background:var(--soft)}
+.lbtn.dark{background:var(--ink);color:var(--paper);box-shadow:6px 6px 0 var(--hot)}.lbtn.dark .ic{background:var(--dot)}
+@media (min-width:900px){
+ body[data-page=home] main{min-height:100vh;display:grid;place-items:center;padding:2rem}
+ .lw{width:100%;max-width:1040px;grid-template-columns:minmax(0,460px) 1fr;gap:3rem;align-items:center}
+ .cover{display:none}.avatar{margin:1.6rem auto 0}
+ .side{display:block;position:relative;min-height:560px}
+ .side .big{position:absolute;inset:0 0 70px 40px;background:url(img/p101.jpg) center/cover;border:5px solid var(--ink);border-radius:22px;box-shadow:10px 10px 0 var(--ink);transform:rotate(1.5deg)}
+ .side .small{position:absolute;left:0;bottom:0;width:62%;aspect-ratio:16/9;background:url(img/p053.jpg) center/cover;border:5px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--hot);transform:rotate(-3deg)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand" id="brand" tabindex="0">🪨 <span id="brandName">ช่างปั้นปูน</span></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="themes" role="group" aria-label="เปลี่ยนธีมสี">
+    <button style="background:#19a7b5" data-t="water" aria-label="ธีมน้ำ"></button>
+    <button style="background:#c8561e" data-t="wood" aria-label="ธีมไม้"></button>
+    <button style="background:#8a8a86" data-t="stone" aria-label="ธีมหิน"></button>
+  </div>
+</header>
+<main id="app"></main>
+<div class="lb" id="lb"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== ตั้งค่า ===== */
+// วาง URL ของ Apps Script (Web app) ตรงนี้ ถ้าเว้นว่าง เว็บจะทำงานโหมดทดลอง เก็บข้อมูลในเครื่องเท่านั้น
+const API_URL = 'https://script.google.com/macros/s/AKfycbwTttjL1CBO7D6aFOVJoK3px0xOHg-SMFtVXwWvxrSgsF9v6HsPltXc2yfIUXF8iYdSgA/exec'; // SuchartWeb V.1 : วาง URL ของ Apps Script ตรงนี้
+const ALB = {"water":["img/p009.jpg","img/p010.jpg","img/p011.jpg","img/p015.jpg","img/p016.jpg","img/p021.jpg","img/p022.jpg","img/p024.jpg","img/p025.jpg","img/p027.jpg","img/p029.jpg","img/p030.jpg","img/p032.jpg","img/p035.jpg","img/p036.jpg","img/p040.jpg","img/p041.jpg","img/p042.jpg","img/p043.jpg","img/p044.jpg","img/p051.jpg","img/p052.jpg","img/p053.jpg","img/p054.jpg","img/p064.jpg","img/p065.jpg","img/p068.jpg","img/p069.jpg","img/p072.jpg","img/p077.jpg","img/p078.jpg","img/p080.jpg","img/p081.jpg","img/p084.jpg","img/p085.jpg","img/p098.jpg","img/p099.jpg","img/p101.jpg","img/p102.jpg"],"wood":["img/p000.jpg","img/p001.jpg","img/p002.jpg","img/p003.jpg","img/p004.jpg","img/p005.jpg","img/p006.jpg","img/p007.jpg","img/p008.jpg","img/p013.jpg","img/p014.jpg","img/p017.jpg","img/p018.jpg","img/p019.jpg","img/p020.jpg","img/p023.jpg","img/p026.jpg","img/p028.jpg","img/p031.jpg","img/p033.jpg","img/p037.jpg","img/p038.jpg","img/p039.jpg","img/p045.jpg","img/p048.jpg","img/p049.jpg","img/p050.jpg","img/p056.jpg","img/p057.jpg","img/p058.jpg","img/p059.jpg","img/p061.jpg","img/p066.jpg","img/p067.jpg","img/p071.jpg","img/p073.jpg","img/p074.jpg","img/p075.jpg","img/p076.jpg","img/p079.jpg","img/p082.jpg","img/p083.jpg","img/p086.jpg","img/p087.jpg","img/p088.jpg","img/p089.jpg","img/p090.jpg","img/p091.jpg","img/p092.jpg","img/p093.jpg","img/p094.jpg","img/p097.jpg","img/p104.jpg","img/p105.jpg","img/p106.jpg","img/p107.jpg","img/p108.jpg","img/p109.jpg","img/p110.jpg","img/p111.jpg","img/p112.jpg","img/p113.jpg","img/p114.jpg","img/p115.jpg","img/p116.jpg","img/p117.jpg","img/p118.jpg","img/p119.jpg","img/p120.jpg","img/p121.jpg","img/p122.jpg","img/p123.jpg","img/p124.jpg","img/p125.jpg","img/p126.jpg","img/p127.jpg","img/p128.jpg","img/p129.jpg","img/p130.jpg","img/p131.jpg","img/p132.jpg","img/p133.jpg","img/p134.jpg","img/p135.jpg","img/p136.jpg","img/p137.jpg","img/p138.jpg","img/p139.jpg","img/p140.jpg","img/p141.jpg","img/p142.jpg","img/p143.jpg","img/p144.jpg","img/p145.jpg","img/p146.jpg","img/p147.jpg","img/p148.jpg","img/p149.jpg","img/p150.jpg","img/p151.jpg","img/p152.jpg","img/p153.jpg"],"pavilion":["img/p012.jpg","img/p034.jpg","img/p046.jpg","img/p047.jpg","img/p055.jpg","img/p060.jpg","img/p062.jpg","img/p063.jpg","img/p070.jpg","img/p095.jpg","img/p096.jpg","img/p100.jpg","img/p103.jpg"]};
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch(e){ return null; } };
+const S = { user: ls('user'), cart: ls('cart') || [], token: (() => { try { return sessionStorage.getItem('tk'); } catch(e) { return null; } })() };
+const setTok = v => { S.token = v; try { v ? sessionStorage.setItem('tk', v) : sessionStorage.removeItem('tk'); } catch(e){} };
+const KEY = {orders:'id',payments:'id',albums:'id',comments:'id',prices:'key',promos:'id',settings:'key',customers:'phone'};
+const PRIVATE = ['orders','payments'];
+
+/* ===== ชั้นข้อมูล: Google Sheet หรือโหมดทดลองในเครื่อง ===== */
+const SEED = {
+  albums: [
+    {id:'a1',title:'น้ำตกและบ่อปลา',cat:'น้ำตก/บ่อปลา',date:'',cover:ALB.water[0],photos:JSON.stringify(ALB.water)},
+    {id:'a2',title:'เสาและไม้จำลอง',cat:'เสาไม้จำลอง',date:'',cover:ALB.wood[0],photos:JSON.stringify(ALB.wood)},
+    {id:'a3',title:'ศาลา ซุ้มประตู ผนังไม้',cat:'ศาลา/ซุ้ม',date:'',cover:ALB.pavilion[0],photos:JSON.stringify(ALB.pavilion)}],
+  prices: [
+    {key:'pond',label:'บ่อปลาปูนปั้นหิน',unit:'ตร.ม.',price:'3500',img:'img/p098.jpg',note:'ขนาดบ่อ (ตร.ม.)'},
+    {key:'fall',label:'น้ำตกจำลอง',unit:'ม. สูง',price:'12000',img:'img/p015.jpg',note:'ความสูงน้ำตก (เมตร) กว้างประมาณ 1-2 ม.'},
+    {key:'post',label:'เสาปูนปั้นไม้จำลอง',unit:'ม. สูง',price:'2500',img:'img/p014.jpg',note:'ความสูงรวมของเสา (เมตร)'},
+    {key:'wall',label:'ผนัง/ราวไม้จำลอง',unit:'ตร.ม.',price:'1800',img:'img/p061.jpg',note:'พื้นที่ผนัง (ตร.ม.)'}],
+  promos: [{id:'p1',title:'โปรโมชั่น (ตัวอย่าง)',desc:'แก้ไขข้อความนี้ได้ในหน้าแอดมิน',active:'1'}],
+  settings: [{key:'brand',value:'ช่างปั้นปูน'},{key:'bank',value:'ธนาคาร xxx เลขที่ xxx-x-xxxxx-x ชื่อบัญชี xxx'},{key:'pumpPct',value:'15'},{key:'kmRate',value:'15'},
+    {key:'line',value:'https://line.me/ti/p/xxxx'},{key:'facebook',value:'https://facebook.com/xxxx'},{key:'tel',value:'0xx-xxx-xxxx'}]
+};
+function db() { let d = ls('db'); if (!d) { d = {customers:[],orders:[],payments:[],comments:[],likes:[],...JSON.parse(JSON.stringify(SEED))}; ls('db', d); } return d; }
+async function api(action, table, x = {}) {
+  if (API_URL) {
+    try {
+      const r = await (await fetch(API_URL, {method:'POST', body: JSON.stringify({action, table, token:S.token, ...x})})).json();
+      if (r.error === 'forbidden' && S.token) { setTok(null); toast('หมดเวลาเข้าสู่ระบบ ให้ล็อกอินใหม่'); }
+      else if (!r.ok && r.error && !['bad','locked'].includes(r.error)) toast('ผิดพลาด: ' + r.error);
+      return r;
+    } catch (e) { toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); return {ok:false, rows:[]}; }
+  }
+  const d = db(), k = KEY[table], t = d[table];
+  if (action === 'login') return x.phone === '1234' ? {ok:true, token:'local'} : {ok:false};
+  if (action === 'upload') return {ok:true, url:x.data};
+  if (action === 'list') return {ok:true, rows: PRIVATE.includes(table) && !S.token ? t.filter(r => r.phone === x.phone) : t};
+  if (action === 'save') { const i = k ? t.findIndex(r => r[k] == x.row[k]) : -1; i >= 0 ? t[i] = {...t[i], ...x.row} : t.push(x.row); }
+  if (action === 'delete') d[table] = t.filter(r => r[k] != x.id);
+  if (action === 'toggleLike') { const i = d.likes.findIndex(l => l.photo == x.photo && l.phone == x.phone); i >= 0 ? d.likes.splice(i,1) : d.likes.push({photo:x.photo, phone:x.phone}); }
+  ls('db', d); return {ok:true};
+}
+const list = async (t, x) => (await api('list', t, x)).rows || [];
+let _c, _ct = 0;
+const cfg = async () => { if (_c && Date.now() - _ct < 60000) return _c; _c = Object.fromEntries((await list('settings')).map(r => [r.key, r.value])); _ct = Date.now(); return _c; };
+function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 2600); }
+function shrink(file, max = 1000) { return new Promise(res => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .72)); }; im.src = URL.createObjectURL(file); }); }
+const baht = n => Number(n || 0).toLocaleString('th-TH') + ' บาท';
+
+/* ===== เราท์ ===== */
+const PAGES = [['home','หน้าแรก'],['contact','ติดต่องาน'],['works','ผลงาน'],['calc','คำนวณราคา'],['promo','โปรโมชั่น'],['links','ช่องทางติดต่อ']];
+function go(p) { location.hash = p; }
+async function render() {
+  const p = (location.hash || '#home').slice(1); const page = PAGES.some(x => x[0] === p) || p === 'admin' ? p : 'home';
+  $('#nav').innerHTML = PAGES.map(([k, n]) => `<button data-p="${k}" ${k === page ? 'aria-current="page"' : ''}>${n}</button>`).join('') + (S.token ? `<button data-p="admin" ${page==='admin'?'aria-current="page"':''}>หลังบ้าน</button>` : '');
+  const c = await cfg(); $('#brandName').textContent = c.brand || 'ช่างปั้นปูน';
+  document.body.dataset.page = page; const el = $('#app'); el.innerHTML = ''; el.onclick = el.oninput = null;
+  await VIEWS[page](el, c); scrollTo(0, 0);
+}
+$('#nav').onclick = e => e.target.dataset.p && go(e.target.dataset.p);
+$('#brand').onclick = () => go('home');
+document.querySelector('.themes').onclick = e => { const t = e.target.dataset.t; if (t) { document.documentElement.dataset.theme = t; ls('theme', t); } };
+document.documentElement.dataset.theme = ls('theme') || 'water';
+addEventListener('hashchange', render);
+
+const VIEWS = {};
+/* ===== หน้าแรก ===== */
+VIEWS.home = (el, c) => {
+  const I = {
+    contact:'<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>',
+    works:'<path d="M3 4h18v16H3zm3 13h12l-4-5-3 4-2-2zm3-9a2 2 0 1 0 0 .1z"/>',
+    calc:'<path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v4h10V5zm1 7a1.200 1.200 0 1 0 .1 0zm4 0a1.200 1.200 0 1 0 .1 0zm4 0a1.200 1.200 0 1 0 .1 0zm-8 4a1.200 1.200 0 1 0 .1 0zm4 0a1.200 1.200 0 1 0 .1 0zm4 0a1.200 1.200 0 1 0 .1 0z"/>',
+    promo:'<path d="m12 2 2.900 6.300 6.800.7-5.100 4.600 1.500 6.700L12 16.800 5.900 20.300l1.500-6.700L2.300 9l6.800-.7z"/>',
+    links:'<path d="M6.600 10.800a15 15 0 0 0 6.600 6.600l2.200-2.200a1 1 0 0 1 1-.25 11 11 0 0 0 3.500.56 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.200.2 2.400.56 3.500a1 1 0 0 1-.25 1z"/>'};
+  const m = [['contact','ติดต่องาน','hot'],['works','ผลงาน',''],['calc','คำนวณราคา','soft'],['promo','โปรโมชั่น','dark'],['links','ช่องทางติดต่อ','soft']];
+  el.innerHTML = `<div class="lw"><div><header class="me"><div class="cover" aria-hidden="true"></div><div class="avatar" role="img" aria-label="โลโก้"></div>
+  <h1>${esc(c.brand || 'ช่างปั้นปูน')}</h1><div class="tag">รับทำบ่อปลา · น้ำตก · เสาปูนปั้นไม้จำลอง</div></header>
+  <ul class="links">${m.map(x => `<li><button class="lbtn ${x[2]}" data-p="${x[0]}"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${I[x[0]]}</svg></span><span class="t">${x[1]}</span></button></li>`).join('')}</ul></div>
+  <aside class="side" aria-hidden="true"><div class="big"></div><div class="small"></div></aside></div>`;
+  el.onclick = e => { const b = e.target.closest('[data-p]'); if (b) go(b.dataset.p); };
+};
+
+/* ===== ผลงาน ===== */
+VIEWS.works = async el => {
+  const albums = await list('albums'); let cur = albums[0]?.id;
+  const draw = () => {
+    const a = albums.find(x => x.id === cur) || {}, ph = a.photos ? JSON.parse(a.photos) : [];
+    el.innerHTML = `<h2>ผลงานของเรา</h2><div class="row" style="margin-bottom:1rem">${albums.map(x => `<button class="chip" data-a="${esc(x.id)}" aria-pressed="${x.id === cur}" style="flex:0 0 auto">${esc(x.title)}${x.date ? ' · ' + esc(x.date) : ''}</button>`).join('')}</div>
+    <p class="muted" style="margin-bottom:.8rem">${ph.length} รูป ${a.date ? '· ' + esc(a.date) : ''}</p><div class="pg">${ph.map((u, i) => `<div class="ph" role="button" tabindex="0" data-i="${i}" style="background-image:url('${esc(u)}')" aria-label="ดูรูปที่ ${i + 1}"></div>`).join('')}</div>`;
+    el.onclick = e => { const b = e.target.closest('[data-a]'); if (b) { cur = b.dataset.a; draw(); } const p = e.target.closest('[data-i]'); if (p) lightbox(ph, +p.dataset.i); };
+  };
+  draw();
+};
+async function lightbox(ph, i) {
+  const lb = $('#lb'), u = ph[i];
+  const [likes, cms] = await Promise.all([list('likes'), list('comments')]);
+  const L = likes.filter(l => l.photo === u), C = cms.filter(x => x.photo === u), me = S.user && L.some(l => String(l.phone) === String(S.user.phone));
+  lb.innerHTML = `<div class="in"><button class="btn w s" id="x">ปิด</button> <img src="${esc(u)}" alt="ผลงาน"><div class="box" style="margin-top:.8rem">
+    <div class="row"><button class="btn s" id="lk" style="flex:0 0 auto">${me ? '♥ ถูกใจแล้ว' : '♡ ถูกใจ'} ${L.length}</button><button class="btn w s" id="pv" style="flex:0 0 auto">ก่อนหน้า</button><button class="btn w s" id="nx" style="flex:0 0 auto">ถัดไป</button></div>
+    <h3 style="margin:.8rem 0 .2rem">ความคิดเห็น (${C.length})</h3>${C.map(x => `<div class="cm"><b>${esc(x.name)}</b> <span class="muted">${esc(x.date)}</span><br>${esc(x.text)}</div>`).join('') || '<p class="muted">ยังไม่มีความคิดเห็น</p>'}
+    <div class="row" style="margin-top:.6rem"><input id="ct" placeholder="เขียนความคิดเห็น" style="flex:3 1 200px"><button class="btn s" id="cs" style="flex:0 0 auto">ส่ง</button></div></div></div>`;
+  lb.classList.add('on');
+  const need = () => { if (S.user) return true; lb.classList.remove('on'); toast('ใส่ชื่อและเบอร์โทรที่หน้าติดต่องานก่อน'); go('contact'); return false; };
+  $('#x').onclick = () => lb.classList.remove('on');
+  $('#pv').onclick = () => lightbox(ph, (i + ph.length - 1) % ph.length);
+  $('#nx').onclick = () => lightbox(ph, (i + 1) % ph.length);
+  $('#lk').onclick = async () => { if (!need()) return; await api('toggleLike', 'likes', {photo:u, phone:S.user.phone}); lightbox(ph, i); };
+  $('#cs').onclick = async () => { const t = $('#ct').value.trim(); if (!t || !need()) return; await api('save', 'comments', {row:{id:'c' + Date.now(), photo:u, name:S.user.name, text:t, date:new Date().toLocaleDateString('th-TH')}}); lightbox(ph, i); };
+}
+addEventListener('keydown', e => e.key === 'Escape' && $('#lb').classList.remove('on'));
+
+/* ===== คำนวณราคา ===== */
+VIEWS.calc = async (el, c) => {
+  const prices = await list('prices'); let sel = prices[0]?.key;
+  const draw = () => {
+    const p = prices.find(x => x.key === sel) || {};
+    el.innerHTML = `<h2>คำนวณราคาเบื้องต้น</h2><div class="grid">${prices.map(x => `<button class="pc" data-k="${esc(x.key)}" aria-pressed="${x.key === sel}"><i style="background-image:url('${esc(x.img)}')"></i><b>${esc(x.label)}</b><small>${baht(x.price)} / ${esc(x.unit)}</small></button>`).join('')}</div>
+    <div class="box" style="margin-top:1.2rem"><label>ขนาดงาน: ${esc(p.note)}</label><input id="q" type="number" min="0" step="0.1" value="1">
+    <label>จำนวน (ชิ้น/ต้น/จุด)</label><input id="n" type="number" min="1" value="1">
+    <label>ระยะทางจากร้าน (กม.)</label><input id="km" type="number" min="0" value="0">
+    <label><input id="pump" type="checkbox" style="width:auto"> รวมระบบปั๊มน้ำ/ท่อ (+${esc(c.pumpPct || 15)}%)</label>
+    <p class="muted" style="margin-top:.6rem">ประมาณการเท่านั้น ราคาจริงขึ้นกับหน้างาน ช่างจะประเมินอีกครั้งก่อนเริ่มงาน</p>
+    <div class="tot" id="out"></div><button class="btn" id="add">เพิ่มเข้ารายการจ้างงาน</button></div>`;
+    const calc = () => { const q = +$('#q').value || 0, n = +$('#n').value || 1, km = +$('#km').value || 0; let t = p.price * q * n; if ($('#pump').checked) t *= 1 + (+c.pumpPct || 0) / 100; t += km * (+c.kmRate || 0); $('#out').textContent = `≈ ${baht(Math.round(t))}`; return {key:p.key, label:p.label, size:q, qty:n, unit:p.unit, est:Math.round(t)}; };
+    el.oninput = calc; calc();
+    el.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { sel = b.dataset.k; draw(); } if (e.target.id === 'add') { S.cart.push(calc()); ls('cart', S.cart); toast('เพิ่มรายการแล้ว'); go('contact'); } };
+  };
+  draw();
+};
+
+/* ===== โปรโมชั่น / ช่องทางติดต่อ ===== */
+VIEWS.promo = async el => {
+  const ps = (await list('promos')).filter(x => x.active === '1' || x.active === 'TRUE' || x.active === 1);
+  el.innerHTML = `<h2>โปรโมชั่น</h2>` + (ps.map(x => `<div class="box"><h3>${esc(x.title)}</h3><p>${esc(x.desc)}</p></div>`).join('') || '<div class="box">ยังไม่มีโปรโมชั่นตอนนี้</div>');
+};
+VIEWS.links = (el, c) => {
+  const L = [['โทร', c.tel, 'tel:' + (c.tel || '').replace(/[^0-9+]/g, '')], ['LINE', c.line, c.line], ['Facebook', c.facebook, c.facebook]];
+  el.innerHTML = `<h2>ช่องทางติดต่อ</h2>` + L.map(([n, t, h]) => `<a class="btn w" style="display:flex;margin-bottom:1rem" href="${esc(h)}" target="_blank" rel="noopener">${n}: ${esc(t)}</a>`).join('');
+};
+
+/* ===== ติดต่องาน ===== */
+VIEWS.contact = async (el, c) => {
+  if (!S.user) return gate(el);
+  const u = S.user, orders = await list('orders', {phone:u.phone}), pays = await list('payments', {phone:u.phone});
+  const tot = S.cart.reduce((a, x) => a + x.est, 0);
+  el.innerHTML = `<h2>ติดต่องาน</h2><p class="muted" style="margin-bottom:.8rem">คุณ ${esc(u.name)} · ${esc(u.phone)} <button class="btn w s" id="out">เปลี่ยนผู้ใช้</button></p>
+  <div class="box"><h3>รายการที่เลือก</h3>${S.cart.map((x, i) => `<div class="row" style="padding:.3rem 0;border-bottom:2px dashed var(--ink)"><span style="flex:3 1 200px">${esc(x.label)} · ขนาด ${x.size} ${esc(x.unit)} × ${x.qty}</span><b>${baht(x.est)}</b><button class="btn w s" data-rm="${i}" style="flex:0 0 auto">ลบ</button></div>`).join('') || '<p>ยังไม่ได้เลือกรายการ <button class="btn s" data-p="calc">ไปคำนวณราคา</button></p>'}
+  ${S.cart.length ? `<p>รวมประมาณ <b>${baht(tot)}</b></p><label>ที่อยู่หน้างาน</label><textarea id="ad" rows="2">${esc(u.address || '')}</textarea><div class="row"><div><label>วันที่อยากให้เริ่มงาน</label><input id="st" type="date"></div></div><label>รายละเอียดเพิ่มเติม</label><textarea id="nt" rows="2"></textarea><br><button class="btn" id="go" style="margin-top:.8rem">ส่งใบจ้างงาน</button>` : ''}</div>
+  <h2>งานของฉัน</h2>${orders.map(o => { const its = JSON.parse(o.items || '[]'), op = pays.filter(p => p.orderId === o.id); return `<div class="box"><div class="row"><b>#${esc(o.id)}</b><span class="badge" style="flex:0 0 auto">${esc(o.status)}</span><span>เริ่ม ${esc(o.start || '-')} · ปิดงาน ${esc(o.end || '-')}</span></div>
+  <p>${its.map(x => esc(x.label) + ' ×' + x.qty).join(', ')}</p><p>ยอดประเมิน ${baht(o.total)}</p>
+  ${op.map(p => `<div class="muted">โอน ${baht(p.amount)} วันที่ ${esc(p.date)} · ${esc(p.status)} ${p.slip ? `<a href="${esc(p.slip)}" target="_blank" rel="noopener">ดูสลิป</a>` : ''}</div>`).join('')}
+  <details style="margin-top:.6rem"><summary class="btn w s">แจ้งโอนเงิน</summary><p class="muted">${esc(c.bank)}</p><div class="row"><input type="number" placeholder="จำนวนเงิน" class="pa"><input type="date" class="pd"><input type="file" accept="image/*" class="pf"></div><button class="btn s pay" data-o="${esc(o.id)}" style="margin-top:.5rem">ส่งสลิป</button></details></div>`; }).join('') || '<div class="box">ยังไม่มีงาน</div>'}`;
+  el.onclick = async e => {
+    const t = e.target; if (t.dataset.p) go(t.dataset.p);
+    if (t.id === 'out') { S.user = null; ls('user', null); render(); }
+    if (t.dataset.rm) { S.cart.splice(+t.dataset.rm, 1); ls('cart', S.cart); render(); }
+    if (t.id === 'go') { const id = 'J' + Date.now().toString().slice(-8); t.disabled = true; u.address = $('#ad').value; ls('user', u);
+      await api('save', 'customers', {row:{phone:u.phone, name:u.name, address:u.address, created:new Date().toISOString()}});
+      await api('save', 'orders', {row:{id, phone:u.phone, name:u.name, address:u.address, items:JSON.stringify(S.cart), total:tot, status:'รอยืนยัน', start:$('#st').value, end:'', note:$('#nt').value, created:new Date().toISOString()}});
+      S.cart = []; ls('cart', S.cart); toast('ส่งใบจ้างงานแล้ว'); render(); }
+    if (t.classList.contains('pay')) { const d = t.closest('details'), f = d.querySelector('.pf').files[0], amt = d.querySelector('.pa').value; if (!f || !amt) return toast('ใส่จำนวนเงินและแนบสลิป'); t.disabled = true;
+      const up = await api('upload', 'payments', {kind:'slip', data: await shrink(f, 900)});
+      await api('save', 'payments', {row:{id:'P' + Date.now(), orderId:t.dataset.o, phone:u.phone, amount:amt, date:d.querySelector('.pd').value, slip:up.url, status:'รอตรวจสอบ', created:new Date().toISOString()}}); toast('ส่งสลิปแล้ว'); render(); }
+  };
+};
+function gate(el) {
+  el.innerHTML = `<h2>ติดต่องาน</h2><div class="box" style="max-width:460px"><p>กรอกชื่อและเบอร์โทรเพื่อเริ่มต้น ไม่ต้องสมัครสมาชิก</p><label>ชื่อ</label><input id="gn" autocomplete="name"><label>เบอร์โทรศัพท์</label><input id="gp" inputmode="tel" autocomplete="tel"><br><button class="btn" id="gb" style="margin-top:1rem">เข้าสู่หน้าติดต่องาน</button></div>`;
+  $('#gb').onclick = async () => {
+    const name = $('#gn').value.trim(), phone = $('#gp').value.trim().replace(/[\s-]/g, ''); if (!name || !phone) return toast('กรุณาใส่ชื่อและเบอร์โทร');
+    if (name.toLowerCase() === 'admin') { const r = await api('login', 'x', {phone}); if (r.ok) { setTok(r.token); toast('เข้าสู่ระบบแอดมิน'); return go('admin'); } return r.error ? toast(r.error === 'locked' ? 'ใส่รหัสผิดหลายครั้ง รอ 10 นาที' : 'รหัสไม่ถูกต้อง') : 0; }
+    if (!/^[0-9+]{9,12}$/.test(phone)) return toast('เบอร์โทรไม่ถูกต้อง');
+    S.user = {name, phone, address:''}; ls('user', S.user); render();
+  };
+}
+
+/* ===== หลังบ้าน ===== */
+VIEWS.admin = async el => {
+  if (!S.token) return go('contact');
+  let tab = 'orders';
+  const T = {
+    orders: ['ใบงาน', ['id','name','phone','total','status','start','end','note'], ['status','start','end','total','note']],
+    prices: ['ราคา', ['key','label','unit','price','img','note'], ['label','unit','price','img','note']],
+    promos: ['โปรโมชั่น', ['id','title','desc','active'], ['title','desc','active']],
+    settings: ['ตั้งค่า/ช่องทาง', ['key','value'], ['value']],
+    albums: ['อัลบั้ม', ['id','title','cat','date','cover'], ['title','cat','date','cover']]
+  };
+  const draw = async () => {
+    const [name, cols, editable] = T[tab], rows = await list(tab), pays = tab === 'orders' ? await list('payments') : [], fresh = !(await list('settings')).length;
+    el.innerHTML = `<h2>หลังบ้าน</h2>${fresh ? `<div class="box"><b>ยังไม่มีข้อมูลในชีต</b><p class="muted">กดเพื่อใส่ราคา อัลบั้มรูป และช่องทางติดต่อตัวอย่าง แล้วค่อยแก้ทีหลังได้</p><button class="btn" id="seed">ใส่ข้อมูลเริ่มต้น</button></div>` : ''}<div class="row" style="margin-bottom:1rem">${Object.entries(T).map(([k, v]) => `<button class="chip" data-tab="${k}" aria-pressed="${k === tab}" style="flex:0 0 auto">${v[0]}</button>`).join('')}<button class="chip" id="lo" style="flex:0 0 auto">ออกจากระบบ</button></div>
+    <div class="box xs"><table><tr>${cols.map(c => `<th>${c}</th>`).join('')}<th></th></tr>${rows.map((r, i) => `<tr data-i="${i}">${cols.map(c => `<td>${editable.includes(c) ? `<input data-c="${c}" value="${esc(r[c])}">` : esc(r[c])}</td>`).join('')}<td style="white-space:nowrap"><button class="btn s" data-save="${i}">บันทึก</button> <button class="btn w s" data-del="${i}">ลบ</button></td></tr>
+    ${tab === 'orders' ? `<tr><td colspan="${cols.length + 1}" class="muted">${JSON.parse(r.items || '[]').map(x => esc(x.label) + ' ' + x.size + x.unit + '×' + x.qty).join(', ')} · ${esc(r.address)}${pays.filter(p => p.orderId === r.id).map(p => `<br>โอน ${baht(p.amount)} ${esc(p.date)} [${esc(p.status)}] ${p.slip ? `<a href="${esc(p.slip)}" target="_blank" rel="noopener">สลิป</a>` : ''} <button class="btn s" data-pay="${esc(p.id)}">ยืนยันยอด</button>`).join('')}</td></tr>` : ''}`).join('')}</table>
+    ${tab !== 'orders' ? `<button class="btn" id="new" style="margin-top:.8rem">+ เพิ่มแถว</button>` : ''}</div>
+    ${tab === 'albums' ? `<div class="box"><h3>อัปโหลดรูปเข้าอัลบั้ม</h3><select id="ab">${rows.map(a => `<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('')}</select><input type="file" id="fu" accept="image/*" multiple style="margin-top:.5rem"><button class="btn" id="up" style="margin-top:.6rem">อัปโหลด</button></div>${rows.map((a, ai) => `<div class="box"><b>${esc(a.title)}</b> <span class="muted">กด × ลบรูป · กด "ปก" ตั้งเป็นรูปปก</span><div class="pg" style="margin-top:.6rem">${JSON.parse(a.photos || '[]').map((u, pi) => `<div style="position:relative"><div class="ph" style="background-image:url('${esc(u)}')"></div><button class="btn s" style="position:absolute;top:3px;right:3px;padding:0 .5rem" data-rp="${ai}:${pi}" aria-label="ลบรูป">×</button><button class="btn w s" style="position:absolute;bottom:3px;left:3px;padding:0 .4rem" data-cv="${ai}:${pi}">ปก</button></div>`).join('')}</div></div>`).join('')}` : ''}`;
+    el.onclick = async e => {
+      const t = e.target, tr = t.closest('tr');
+      if (t.dataset.tab) { tab = t.dataset.tab; draw(); }
+      if (t.id === 'seed') { t.disabled = true; for (const k of ['settings','prices','promos','albums']) for (const row of SEED[k]) await api('save', k, {row}); _ct = 0; toast('ใส่ข้อมูลแล้ว'); draw(); }
+      if (t.dataset.rp || t.dataset.cv) { const [ai, pi] = (t.dataset.rp || t.dataset.cv).split(':').map(Number), a = {...rows[ai]}, ph = JSON.parse(a.photos || '[]');
+        if (t.dataset.rp) { if (!confirm('ลบรูปนี้ออกจากอัลบั้ม?')) return; const [u] = ph.splice(pi, 1); if (a.cover === u) a.cover = ph[0] || ''; } else a.cover = ph[pi];
+        a.photos = JSON.stringify(ph); await api('save', 'albums', {row:a}); draw(); }
+      if (t.id === 'lo') { setTok(null); go('home'); }
+      if (t.dataset.save) { const row = {...rows[+t.dataset.save]}; tr.querySelectorAll('input[data-c]').forEach(i => row[i.dataset.c] = i.value); await api('save', tab, {row}); _ct = 0; toast('บันทึกแล้ว'); draw(); }
+      if (t.dataset.del && confirm('ลบแถวนี้?')) { await api('delete', tab, {id: rows[+t.dataset.del][T[tab][1][0]]}); draw(); }
+      if (t.dataset.pay) { const p = pays.find(x => x.id === t.dataset.pay); p.status = 'ยืนยันแล้ว'; await api('save', 'payments', {row:p}); draw(); }
+      if (t.id === 'new') { const row = {}; (tab === 'prices' ? ['key','label','unit','price','img','note'] : T[tab][1]).forEach(c => row[c] = ''); row[T[tab][1][0]] = (tab === 'prices' || tab === 'settings' ? 'k' : tab[0]) + Date.now().toString().slice(-5); if (tab === 'promos') row.active = '1'; await api('save', tab, {row}); draw(); }
+      if (t.id === 'up') { const a = rows.find(x => x.id === $('#ab').value), fs = [...$('#fu').files]; if (!a || !fs.length) return; t.disabled = true; const ph = JSON.parse(a.photos || '[]');
+        for (const f of fs) { const r = await api('upload', 'albums', {kind:'photo', data: await shrink(f, 1100)}); if (r.url) ph.push(r.url); }
+        a.photos = JSON.stringify(ph); if (!a.cover) a.cover = ph[0]; await api('save', 'albums', {row:a}); toast('อัปโหลดแล้ว'); draw(); }
+    };
+  };
+  draw();
+};
+render();
+</script>
+</body>
+</html>
