@@ -146,7 +146,8 @@ const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage
 const S = { user: ls('user'), cart: ls('cart') || [], token: (() => { try { return sessionStorage.getItem('tk'); } catch(e) { return null; } })() };
 const setTok = v => { S.token = v; try { v ? sessionStorage.setItem('tk', v) : sessionStorage.removeItem('tk'); } catch(e){} };
 const KEY = {orders:'id',payments:'id',albums:'id',comments:'id',prices:'key',promos:'id',settings:'key',customers:'phone'};
-const PRIVATE = ['orders','payments'];
+const PRIVATE = ['orders','payments','customers'];
+const normPhone = p => { p = String(p || '').replace(/[^0-9+]/g, ''); return /^\+?66\d{9}$/.test(p) ? '0' + p.slice(-9) : p; };
 
 /* ===== ชั้นข้อมูล: Google Sheet หรือโหมดทดลองในเครื่อง ===== */
 const SEED = {
@@ -169,7 +170,7 @@ async function api(action, table, x = {}) {
     try {
       const r = await (await fetch(API_URL, {method:'POST', body: JSON.stringify({action, table, token:S.token, ...x})})).json();
       if (r.error === 'forbidden' && S.token) { setTok(null); toast('หมดเวลาเข้าสู่ระบบ ให้ล็อกอินใหม่'); }
-      else if (!r.ok && r.error && !['bad','locked'].includes(r.error)) toast('ผิดพลาด: ' + r.error);
+      else if (!r.ok && r.error && !['bad', 'locked'].includes(r.error)) toast(r.error === 'order not accepted' ? 'ช่างยังไม่ได้ยืนยันงานนี้ ยังแจ้งโอนไม่ได้' : 'ผิดพลาด: ' + r.error);
       return r;
     } catch (e) { toast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'); return {ok:false, rows:[]}; }
   }
@@ -177,7 +178,7 @@ async function api(action, table, x = {}) {
   if (action === 'login') return x.phone === '1234' ? {ok:true, token:'local'} : {ok:false};
   if (action === 'upload') return {ok:true, url:x.data};
   if (action === 'list') return {ok:true, rows: PRIVATE.includes(table) && !S.token ? t.filter(r => r.phone === x.phone) : t};
-  if (action === 'save') { const i = k ? t.findIndex(r => r[k] == x.row[k]) : -1; i >= 0 ? t[i] = {...t[i], ...x.row} : t.push(x.row); }
+  if (action === 'save') { const i = k ? t.findIndex(r => r[k] == x.row[k]) : -1; if (table === 'customers' && i >= 0) return {ok:true, skipped:true}; i >= 0 ? t[i] = {...t[i], ...x.row} : t.push(x.row); }
   if (action === 'delete') d[table] = t.filter(r => r[k] != x.id);
   if (action === 'toggleLike') { const i = d.likes.findIndex(l => l.photo == x.photo && l.phone == x.phone); i >= 0 ? d.likes.splice(i,1) : d.likes.push({photo:x.photo, phone:x.phone}); }
   ls('db', d); return {ok:true};
@@ -198,7 +199,7 @@ async function render() {
   $('#nav').innerHTML = PAGES.map(([k, n, i]) => `<button class="mrow" data-p="${k}" ${k === page ? 'aria-current="page"' : ''}>${i} ${n}</button>`).join('') + (S.token ? `<button class="mrow" data-p="admin">🔧 หลังบ้าน</button>` : '');
   $('#bk').hidden = page === 'home'; menuClose();
   const c = await cfg(); $('#brandName').textContent = c.brand || 'ช่างปั้นปูน';
-  document.body.dataset.page = page; const el = $('#app'); el.innerHTML = ''; el.onclick = el.oninput = el.onchange = null;
+  clearInterval(window.ADM_T); document.body.dataset.page = page; const el = $('#app'); el.innerHTML = ''; el.onclick = el.oninput = el.onchange = null;
   await VIEWS[page](el, c); scrollTo(0, 0);
 }
 $('#nav').onclick = e => { const b = e.target.closest('[data-p]'); if (b) { menuClose(); const h = '#' + b.dataset.p; if (location.hash === h) render(); else go(b.dataset.p); } };
@@ -337,14 +338,16 @@ VIEWS.contact = async (el, c) => {
       el.innerHTML = `<div class="box" style="text-align:center"><div style="font-size:3.5rem">✅</div><h2>ส่งใบสั่งงานแล้ว</h2><p>เลขที่งาน <b>#${esc(doneId)}</b></p><p>ช่างจะโทรกลับที่เบอร์ <b>${esc(u.phone)}</b></p></div>
       <button class="big" data-v="mine">📋 ดูงานของฉัน</button><button class="big alt" data-v="home">กลับ</button>`;
     } else if (view === 'mine') {
-      const [orders, pays] = await Promise.all([list('orders', {phone:u.phone}), list('payments', {phone:u.phone})]);
+      const [ro, rp] = await Promise.all([api('list', 'orders', {phone:u.phone}), api('list', 'payments', {phone:u.phone})]);
+      if (!ro.ok) { el.innerHTML = `<button class="btn w" data-v="home">← กลับ</button><div class="box" style="margin-top:1rem"><h3>โหลดข้อมูลไม่ได้</h3><p>${esc(ro.error || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้')}</p><button class="btn" data-v="mine">ลองใหม่</button></div>`; return; }
+      const mineOf = r => (r.rows || []).filter(x => String(x.phone) === String(u.phone)), orders = mineOf(ro), pays = mineOf(rp);
       orders.sort((a, b) => String(b.created).localeCompare(String(a.created)));
       el.innerHTML = `<button class="btn w" data-v="home">← กลับ</button><h2 style="margin-top:1rem">งานของฉัน</h2>` + (orders.map(o => {
         const op = pays.filter(p => p.orderId === o.id), paid = op.filter(p => p.status === 'ยืนยันแล้ว').reduce((a, p) => a + (+p.amount || 0), 0);
         return `<div class="box"><div class="row"><b>งาน #${esc(o.id)}</b>${pill(o.status)}</div><p style="margin:.4rem 0">${esc(STATUS_TXT[o.status] || '')}</p><p>${itemsTxt(o)}</p>
         <p>ยอดประมาณ <b>${baht(o.total)}</b>${paid ? ` · โอนแล้ว <b>${baht(paid)}</b>` : ''}</p>${o.start ? `<p>เริ่มงาน ${esc(o.start)}</p>` : ''}${o.end ? `<p>ปิดงาน ${esc(o.end)}</p>` : ''}
         ${op.map(p => `<p class="muted">โอน ${baht(p.amount)} (${esc(p.date)}) · ${esc(p.status)} ${p.slip ? `<a href="${esc(p.slip)}" target="_blank" rel="noopener">ดูสลิป</a>` : ''}</p>`).join('')}
-        ${pay === o.id ? `<div class="box" style="background:var(--soft)"><b>โอนเงินเข้าบัญชีนี้</b><p style="font-size:1.1rem;margin:.4rem 0">${esc(c.bank)}</p><button class="btn w s" data-copy>คัดลอกเลขบัญชี</button>
+        ${o.status === 'ยกเลิก' ? '' : o.status === 'รอยืนยัน' ? '<p class="muted" style="margin-top:.6rem">⏳ รอช่างยืนยันงานก่อน แล้วจะแจ้งโอนเงินได้ที่นี่</p>' : pay === o.id ? `<div class="box" style="background:var(--soft)"><b>โอนเงินเข้าบัญชีนี้</b><p style="font-size:1.1rem;margin:.4rem 0">${esc(c.bank)}</p><button class="btn w s" data-copy>คัดลอกเลขบัญชี</button>
           <label>1. จำนวนเงินที่โอน (บาท)</label><input id="pa" type="number" inputmode="numeric"><label>2. รูปสลิป</label><label class="btn w" style="width:100%">📷 เลือกรูปสลิป<input id="pf" type="file" accept="image/*" hidden></label><p id="pn" class="muted"></p>
           <button class="btn" data-ps="${esc(o.id)}" style="width:100%;margin-top:.5rem">3. ส่งสลิป</button></div>` : `<button class="btn" data-pay="${esc(o.id)}" style="width:100%;margin-top:.5rem">💸 แจ้งโอนเงิน</button>`}</div>`; }).join('') || '<div class="box">ยังไม่มีงาน</div>');
     } else {
@@ -411,7 +414,18 @@ function gate(el) {
     const name = $('#gn').value.trim(), phone = $('#gp').value.trim().replace(/[\s-]/g, ''); if (!name || !phone) return toast('กรุณาใส่ชื่อและเบอร์โทร');
     if (name.toLowerCase() === 'admin') { const r = await api('login', 'x', {phone}); if (r.ok) { setTok(r.token); toast('เข้าสู่ระบบแอดมิน'); return go('admin'); } return r.error ? toast(r.error === 'locked' ? 'ใส่รหัสผิดหลายครั้ง รอ 10 นาที' : 'รหัสไม่ถูกต้อง') : 0; }
     if (!/^[0-9+]{9,12}$/.test(phone)) return toast('เบอร์โทรไม่ถูกต้อง');
-    S.user = {name, phone, address:''}; ls('user', S.user); render();
+    const ph = normPhone(phone), b = $('#gb'); b.disabled = true;
+    const r = await api('list', 'customers', {phone:ph});
+    if (!r.ok) { b.disabled = false; return; }
+    const ex = (r.rows || []).find(x => String(x.phone) === ph);
+    if (ex) {                                              // เบอร์นี้เคยมีแล้ว: ใช้ชื่อแรกที่เคยลงไว้ และดึงที่อยู่ล่าสุดมาใส่ให้
+      const ro = await api('list', 'orders', {phone:ph}), last = (ro.rows || []).filter(o => String(o.phone) === ph && o.address).sort((a, c) => String(c.created).localeCompare(String(a.created)))[0];
+      S.user = {name:ex.name, phone:ph, address:(last && last.address) || ex.address || ''};
+      if (ex.name !== name) toast('เบอร์นี้ใช้ชื่อ "' + ex.name + '" ตามที่เคยลงไว้');
+    } else {
+      S.user = {name, phone:ph, address:''}; await api('save', 'customers', {row:{phone:ph, name, address:'', created:new Date().toISOString()}});
+    }
+    ls('user', S.user); render();
   };
 }
 
@@ -432,7 +446,7 @@ VIEWS.admin = async el => {
       el.innerHTML = `<h2>หลังบ้าน</h2>${sett.length ? '' : `<div class="box"><b>ยังไม่มีข้อมูลในชีต</b><p class="muted">กดเพื่อใส่ราคา อัลบั้ม และข้อมูลร้านตัวอย่าง แล้วค่อยแก้ทีหลังได้</p><button class="btn" id="seed">ใส่ข้อมูลเริ่มต้น</button></div>`}
       <button class="big" data-v="jobs">📋 งานลูกค้า${nNew ? `<span class="cnt">${nNew} งานใหม่</span>` : ''}${nPay ? `<span class="cnt">${nPay} สลิปรอตรวจ</span>` : ''}</button>
       <button class="big alt" data-v="prices">💰 แก้ราคา</button><button class="big alt" data-v="promos">🎁 โปรโมชั่น</button><button class="big alt" data-v="albums">🖼 รูปผลงาน</button><button class="big alt" data-v="sett">⚙ ข้อมูลร้าน / ช่องทางติดต่อ</button>
-      <button class="big alt" data-go="home">🏠 ดูหน้าเว็บของลูกค้า</button><button class="big alt" id="lo">🚪 ออกจากระบบ</button>`;
+      <button class="big alt" data-notif>🔔 เปิดแจ้งเตือนในเครื่องนี้<small>หน้านี้เช็กงานใหม่ทุก 20 วินาทีขณะเปิดอยู่</small></button><button class="big alt" data-go="home">🏠 ดูหน้าเว็บของลูกค้า</button><button class="big alt" id="lo">🚪 ออกจากระบบ</button>`;
     } else if (view === 'jobs') {
       const [orders, pays] = await Promise.all([list('orders'), list('payments')]); D.orders = orders; D.pays = pays;
       orders.sort((a, b) => String(b.created).localeCompare(String(a.created)));
@@ -468,6 +482,7 @@ VIEWS.admin = async el => {
     const t = e.target.closest('button'), d = t ? t.dataset : {}; if (!t) return;
     if (d.v) { view = d.v; return draw(); }
     if (d.go) return go(d.go);
+    if (d.notif !== undefined) { try { const r = await Notification.requestPermission(); return toast(r === 'granted' ? 'เปิดแจ้งเตือนแล้ว' : 'ไม่ได้อนุญาตแจ้งเตือน'); } catch (x) { return toast('เครื่องนี้ไม่รองรับแจ้งเตือน'); } }
     if (t.id === 'lo') { setTok(null); return go('home'); }
     if (t.id === 'seed') { t.disabled = true; for (const k of ['settings', 'prices', 'promos', 'albums']) for (const row of SEED[k]) await api('save', k, {row}); _ct = 0; toast('ใส่ข้อมูลแล้ว'); return draw(); }
     if (d.fl) { filter = d.fl; return draw(); }
@@ -492,6 +507,13 @@ VIEWS.admin = async el => {
   el.onchange = async e => { const f = e.target.dataset.upf; if (!f || !e.target.files.length) return; const a = {...D.albums.find(x => x.id === f)}, ph = JSON.parse(a.photos || '[]'); toast('กำลังอัปโหลด รอสักครู่...');
     for (const file of e.target.files) { const r = await api('upload', 'albums', {kind:'photo', data: await shrink(file, 1100)}); if (r.url) ph.push(r.url); }
     a.photos = JSON.stringify(ph); if (!a.cover) a.cover = ph[0] || ''; await saveRow('albums', a, 'อัปโหลดแล้ว'); draw(); };
+  /* เช็กงานใหม่ / สลิปใหม่ทุก 20 วินาที ขณะเปิดหน้าหลังบ้านอยู่ */
+  let seen = null;
+  const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.frequency.value = 660; }, 180); setTimeout(() => { o.stop(); a.close(); }, 420); } catch (x) {} if (navigator.vibrate) navigator.vibrate([200, 100, 200]); };
+  const poll = async () => { if (!S.token) return; const [ro, rp] = await Promise.all([api('list', 'orders'), api('list', 'payments')]); if (!ro.ok || !rp.ok) return; const cur = {o:ro.rows.length, p:rp.rows.length};
+    if (seen && (cur.o > seen.o || cur.p > seen.p)) { const m = cur.o > seen.o ? '🔔 มีงานใหม่เข้ามา!' : '🔔 มีลูกค้าแจ้งโอนเงิน!'; beep(); toast(m); try { if (Notification.permission === 'granted') new Notification(m); } catch (x) {} if (view === 'home') draw(); }
+    seen = cur; };
+  poll(); window.ADM_T = setInterval(poll, 20000);
   draw();
 };
 render();
