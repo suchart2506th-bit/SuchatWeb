@@ -147,6 +147,7 @@ const S = { user: ls('user'), cart: ls('cart') || [], token: (() => { try { retu
 const setTok = v => { S.token = v; try { v ? sessionStorage.setItem('tk', v) : sessionStorage.removeItem('tk'); } catch(e){} };
 const KEY = {orders:'id',payments:'id',albums:'id',comments:'id',prices:'key',promos:'id',settings:'key',customers:'phone'};
 const PRIVATE = ['orders','payments','customers'];
+const fixPhone = p => { p = String(p == null ? '' : p); return (/^[689]\d{8}$/.test(p) || /^[2-7]\d{7}$/.test(p)) ? '0' + p : p; };
 const normPhone = p => { p = String(p || '').replace(/[^0-9+]/g, ''); return /^\+?66\d{9}$/.test(p) ? '0' + p.slice(-9) : p; };
 
 /* ===== ชั้นข้อมูล: Google Sheet หรือโหมดทดลองในเครื่อง ===== */
@@ -340,7 +341,7 @@ VIEWS.contact = async (el, c) => {
     } else if (view === 'mine') {
       const [ro, rp] = await Promise.all([api('list', 'orders', {phone:u.phone}), api('list', 'payments', {phone:u.phone})]);
       if (!ro.ok) { el.innerHTML = `<button class="btn w" data-v="home">← กลับ</button><div class="box" style="margin-top:1rem"><h3>โหลดข้อมูลไม่ได้</h3><p>${esc(ro.error || 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้')}</p><button class="btn" data-v="mine">ลองใหม่</button></div>`; return; }
-      const mineOf = r => (r.rows || []).filter(x => String(x.phone) === String(u.phone)), orders = mineOf(ro), pays = mineOf(rp);
+      const mineOf = r => (r.rows || []).filter(x => fixPhone(x.phone) === fixPhone(u.phone)), orders = mineOf(ro), pays = mineOf(rp);
       orders.sort((a, b) => String(b.created).localeCompare(String(a.created)));
       el.innerHTML = `<button class="btn w" data-v="home">← กลับ</button><h2 style="margin-top:1rem">งานของฉัน</h2>` + (orders.map(o => {
         const op = pays.filter(p => p.orderId === o.id), paid = op.filter(p => p.status === 'ยืนยันแล้ว').reduce((a, p) => a + (+p.amount || 0), 0);
@@ -417,9 +418,9 @@ function gate(el) {
     const ph = normPhone(phone), b = $('#gb'); b.disabled = true;
     const r = await api('list', 'customers', {phone:ph});
     if (!r.ok) { b.disabled = false; return; }
-    const ex = (r.rows || []).find(x => String(x.phone) === ph);
+    const ex = (r.rows || []).find(x => fixPhone(x.phone) === ph);
     if (ex) {                                              // เบอร์นี้เคยมีแล้ว: ใช้ชื่อแรกที่เคยลงไว้ และดึงที่อยู่ล่าสุดมาใส่ให้
-      const ro = await api('list', 'orders', {phone:ph}), last = (ro.rows || []).filter(o => String(o.phone) === ph && o.address).sort((a, c) => String(c.created).localeCompare(String(a.created)))[0];
+      const ro = await api('list', 'orders', {phone:ph}), last = (ro.rows || []).filter(o => fixPhone(o.phone) === ph && o.address).sort((a, c) => String(c.created).localeCompare(String(a.created)))[0];
       S.user = {name:ex.name, phone:ph, address:(last && last.address) || ex.address || ''};
       if (ex.name !== name) toast('เบอร์นี้ใช้ชื่อ "' + ex.name + '" ตามที่เคยลงไว้');
     } else {
